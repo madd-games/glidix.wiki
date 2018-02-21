@@ -1,0 +1,5 @@
+The **Glidix Window Manager** (**GWM**) is the GUI system of Glidix. It consists of a compositing window manager, `gwmserver`, which accepts requests from applications via the _GWM protocol_. This protocol is abstracted for applications by the `libgwm` library, which also includes an object-oriented widget toolkit. Coupled with applications, this makes the whole Glidix GUI. The system is built on top of the lower-level [[DDI]].
+
+## The protocol
+
+The `<libgwm.h>` header defines 3 structures relevant to the protocol: `GWMCommand`, `GWMMessage` and `GWMEvent`. A connection to the window manager is established via a UNIX socket, where the server side is bound to `/run/gwmserver`. The application sends _commands_ (`GWMCommand`) to the server, and the server responds to them using messages (`GWMMessage`). The server can also send events (`GWMEvent`) related to windows opened by the application.
