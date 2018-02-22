@@ -2,7 +2,7 @@ The **Display Device Interface** (**DDI**) is the low-level graphics API for Gli
 
 ## Surface
 
-A DDI surface is a 2D grid of pixels, so basically an image. It has a specific format (described by the `DDIPixelFormat` structure), width, and height. It is represented by the opaque structure `DDISurface`. IT can be createdusing `ddiCreateSurface()` or loaded from a PNG using `ddiLoadPNG()`. It can be converted to a different pixel format using `ddiConvertSurface()`, and a PNG can be loaded and immediately converted using `ddiLoadAndConvertPNG()`. It uses `libpng` (a third-party library) internally to handle PNG loading.
+A DDI surface is a 2D grid of pixels, so basically an image. It has a specific format (described by the `DDIPixelFormat` structure), width, and height. It is represented by the opaque structure `DDISurface`. It can be created using `ddiCreateSurface()` or loaded from a PNG using `ddiLoadPNG()`. It can be converted to a different pixel format using `ddiConvertSurface()`, and a PNG can be loaded and immediately converted using `ddiLoadAndConvertPNG()`. It uses `libpng` (a third-party library) internally to handle PNG loading.
 
 Part of a surface can be replaced with part of another by calling `ddiOverlay()`, or it can be alpha-blended onto another surface using `ddiBlit()`.
 
