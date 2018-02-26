@@ -1,0 +1,1 @@
+The **GlidiX File System** (**GXFS**) is the native filesystem for Glidix, which implements all the [[VFS]] semantics, including non-POSIX Glidix extensions such as executable permissions. This article is about the current version, GXFS 3, which is designed from the ground up to be extensible, fully 64-bit, and optimised for Glidix.
