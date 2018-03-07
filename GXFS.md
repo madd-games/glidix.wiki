@@ -107,7 +107,7 @@ A record of type `ATTR` specifies basic attributes of the inode.
 typedef struct
 {
   uint32_t arType;  /* "ATTR" */
-  uint32_t arSize;  /* sizeof(GXFS_AttrRecord) */
+  uint32_t arRecordSize;  /* sizeof(GXFS_AttrRecord) */
   uint64_t arLinks;
   uint64_t arFlags;
   uint64_t arOwner;
@@ -126,3 +126,12 @@ typedef struct
   uint64_t arDXPerm;
 } GXFS_AttrRecord;
 ```
+
+* `arLinks` specifies the number of hard links to this inode (the number of directory entries pointing to it).
+* `arFlags` contains the mode in the bottom 16 bits, and all other bits are reserved. The top 4 bits of the mode, in turn, are the inode type (0 = regular file, 1 = directory, 5 = symbolic link).
+* `arOwner` is the UID of the owner of this inode.
+* `arGroup` is the GID of the group associated with this inode.
+* `arSize` is the size of the inode's data. Only relevant for regular files.
+* `arATime`, `arMTime`, `arCTime`, `arBTime` are the access, modification, attribute change, and birth times of the inode, as UNIX timestamps.
+* `arANano`, `arMNano`, `arCNano`, `arBNano` are the nanosecond additions to the above timestamps, to increase their resolutions.
+* `arIXPerm`, `arOXPerm`, `arDXPerm` are the inherited, own, and delegatable executable permissions of this inode if it is a regular file that is executable.
