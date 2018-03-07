@@ -1,1 +1,72 @@
 The **GlidiX File System** (**GXFS**) is the native filesystem for Glidix, which implements all the [[VFS]] semantics, including non-POSIX Glidix extensions such as executable permissions. This article is about the current version, GXFS 3, which is designed from the ground up to be extensible, fully 64-bit, and optimised for Glidix.
+
+# Disk Layout
+The first 2MB of a partition are reserved for the bootloader, and are known as the ''boot area''. Directly following this (at offset 2MB) is the ''block table'', which is simply an array of blocks, where a block is defined as 4KB. The first few blocks have specific meanings:
+
+* Block 0 is the ''superblock'', containing all information about the filesystem, described below.
+* Block 1 is a special inode for bad blocks (inodes are explained below).
+* Block 2 is the root directory inodes.
+* The first few inodes (usually up to inode 8) may be reserved for future use. The superblock indicates this.
+
+All fields are little-endian.
+
+# The Superblock
+Block 0 is the ''superblock'' and contains all information about the filesystem. It is made up of 2 parts: the ''superblock header'' which identifies the filesystem and is static and checksummed, and the ''superblock body'', containing allocator data and other dynamic fields which may change.
+
+## Superblock Header
+The header has the following format:
+
+```c
+typedef struct
+{
+  uint64_t sbhMagic;
+  uint8_t sbhBootID[16];
+  uint64_t sbhFormatTime;
+  uint64_t sbhWriteFeatures;
+  uint64_t sbhReadFeatures;
+  uint64_t sbhOptionalFeatures;
+  uint64_t sbhResv[2];
+  uint64_t sbhChecksum;
+} GXFS_SuperblockHeader;
+```
+
+* The `sbhMagic` field must contian the ASCII string `__GXFS__`. This is used to verify that the partition really contains a GXFS filesystem.
+* The `sbhBootID` field contains the 16-byte [[MGSID]] generated for this partition, which is very probably unique. It is used by Glidix to find the boot partition when necessary.
+* The `sbhFormatTime` field contains the UNIX timestamp indicating when the filesystem was formatted.
+* The `sbhWriteFeatures` field is a bitmap indicating which features (see below) the driver must support in order to correctly write to the filesystem without corrupting it.
+* The `sbhReadFeatures` field is a bitmap indicating which features the driver must support to correctly ''read'' the filesystem, but not necessarily write to it. If not all write features are supported, by all read features are supported, the driver should still allow mounting as read-only. This ''must'' be a ''subset'' of the write features, so no bits in this field are allowed to be set if they arre not set in `sbhWriteFeatures`.
+* The `sbhOptionalFeatures` field is a bitmap indicating which features are present in the filesystem which the driver does not need to support, but which may add extra functionality if the driver does support them. Bits set in this field ''must not'' be set in the read/write fields!
+* The `sbhResv` field contains 16 bytes that are currently reserved, and must be set to zero by the formatter, and ignored and never updated by the filesystem driver. Meanings might be added in the future.
+* The `sbhChecksum` field contains a checksum, which is used to validate that this is really a GXFS superblock. If the cehcksum is incorrect, the driver shall assume there is no GXFS filesystem present. The algorithm is explained below.
+
+## Features
+Currently, only one "feature" is defined: `GXFS_FEATURE_BASE` (bit 0, mask `0x1`), which must always be set in the write and read feature bitmaps, and indicates that the basic specification without extensions is supported. Other features may be defined in the future.
+
+## Checksum algorithm
+1. Initialize the 64-bit ''state word'' to `0xF00D1234BEEFCAFE`.
+2. Take the next 64-bit value from the header. Shift the state word left by 1 bit (unsigned), and XOR the 64-bit value from the header into the state word.
+3. Once the `sbhChecksum` field is reached, do not mix it into the state; terminate, and the resulting state word is the checksum.
+
+## Superblock Body
+The superblock body directly follows the header, but is not checksummed, and its fields can change. The format is the following:
+
+```c
+typedef struct
+{
+  uint64_t sbbResvBlocks;
+  uint64_t sbbUsedBlocks;
+  uint64_t sbbTotalBlocks;
+  uint64_t sbbFreeHead;
+  uint64_t sbbLastMountTime;
+  uint64_t sbbLastCheckTime;
+  uint64_t sbbRuntimeFlags;
+} GXFS_SuperblockBody;
+```
+
+* The `sbbResvBlocks` field indicates how many of the first few blocks in the filesystem are reserved and must not be allocated to normal applications. This defaults to 8. This is also the index of the first non-reserved block.
+* The `sbbUsedBlocks` field indicates the total number of blocks that are currently allocated for use, including the reserved once. This is used both for keeping a statistic, as well as for block allocation (described below).
+* The `sbbTotalBlocks` field indicates the total number of blocks in the filesystem. This may increase of decrease when the partition is shrinked/expanded.
+* The `sbbFreeHead` field specifies the block index for the top of the free block stack, explain below as part of the block allocation algorithm.
+* The `sbbLastMountTime` is the UNIX timestamp indicating the last time the filesystem was mounted.
+* The `sbbLastCheckTime` is the UNIX timestamp indicating the last time the filesystem was checked for consistency.
+* The `sbbRuntimeFlags` field indicates the runtime state of the filesystem. Currently, only one flag is defined: `GXFS_RF_DIRTY` (bit 0) which is set when the filesystem is mounted, and cleared when unmounted; hence, if it's set when mounting, it means the filesystem was not cleanly unmounted.
