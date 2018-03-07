@@ -75,3 +75,54 @@ typedef struct
 To allocate a block, first inspect the value of `sbbFreeHead`; if it is nonzero, then it points to a free block. The first 64-bit value (offset 0) within this block points to another free block, which must now be placed in `sbbFreeHead`. `sbbUsedBlocks` must now be incremented. If `sbbFreeHead` is zero, then there are no blocks on the "free block stack", so take the value `sbbUsedBlocks`, and that tells you the index of the next free block, then increment it. If `sbbUsedBlocks` is equal to `sbbTotalBlocks`, then there are no more free blocks.
 
 To deallocate a block, overwrite its first 8 bytes with the value of `sbbFreeHead`, set `sbbFreeHead` to the block being freed, and decrement `sbbUsedBlocks`.
+
+# Inode
+An ''inode'' is a block which stores information about a file, directory, or any other inode. An inode block contains a set of ''records'' storing various pieces of information (some specific to various types of inodes). The block begins with an ''inode header'':
+
+```c
+typedef struct
+{
+  uint64_t ihNext;
+} GXFS_InodeHeader;
+```
+
+If the `ihNext` field is zero, this is the last block in the chain describing this inode; otherwise, it is the index of the next block in the chain. The bodies of all blocks in the chain are concatenated to get the whole set of records.
+
+A record is made up of a record header, followed by the body, followed by the next record etc. A record size must be a multiple of 8 bytes, and likewise each record must be 8-byte-aligned. The record header is:
+
+```c
+typedef struct
+{
+  uint32_t rhType;
+  uint32_t rhSize;
+} GXFS_RecordHeader;
+```
+
+The `thType` field specifies a record type (which is a 4-character ASCII string), and `rhSize` is the size in bytes, and must be a multiple of 8. If a driver encounters a record that it doesn't recognise, it must simply ignore it (as long as it has verified that it supports all required features, as per the superblock).
+
+## The `ATTR` record
+A record of type `ATTR` specifies basic attributes of the inode.
+
+```c
+typedef struct
+{
+  uint32_t arType;  /* "ATTR" */
+  uint32_t arSize;  /* sizeof(GXFS_AttrRecord) */
+  uint64_t arLinks;
+  uint64_t arFlags;
+  uint64_t arOwner;
+  uint64_t arGroup;
+  uint64_t arSize;
+  uint64_t arATime;
+  uint64_t arMTime;
+  uint64_t arCTime;
+  uint64_t arBTime;
+  uint32_t arANano;
+  uint32_t arMNano;
+  uint32_t arCNano;
+  uint32_t arBNano;
+  uint64_t arIXPerm;
+  uint64_t arOXPerm;
+  uint64_t arDXPerm;
+} GXFS_AttrRecord;
+```
