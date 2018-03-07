@@ -101,7 +101,7 @@ typedef struct
 The `thType` field specifies a record type (which is a 4-character ASCII string), and `rhSize` is the size in bytes, and must be a multiple of 8. If a driver encounters a record that it doesn't recognise, it must simply ignore it (as long as it has verified that it supports all required features, as per the superblock).
 
 ## The `ATTR` record
-A record of type `ATTR` specifies basic attributes of the inode.
+A record of type `ATTR` specifies basic attributes of the inode. It must only appear once for each inode.
 
 ```c
 typedef struct
@@ -135,3 +135,21 @@ typedef struct
 * `arATime`, `arMTime`, `arCTime`, `arBTime` are the access, modification, attribute change, and birth times of the inode, as UNIX timestamps.
 * `arANano`, `arMNano`, `arCNano`, `arBNano` are the nanosecond additions to the above timestamps, to increase their resolutions.
 * `arIXPerm`, `arOXPerm`, `arDXPerm` are the inherited, own, and delegatable executable permissions of this inode if it is a regular file that is executable.
+
+## The `DENT` record
+For directory inodes, a `DENT` record specifies a directory entry. Multiple such records can exist in each directory inode (one per entry).
+
+```c
+typedef struct
+{
+  uint32_t drType;  /* "DENT" */
+  uint32_t drRecordSize; /* sizeof(GXFS_DentRecord) + strlen(filename), 8-byte-aligned */
+  uint64_t drInode;
+  uint8_t drInoType;
+  char drName[];
+} GXFS_DentRecord;
+```
+
+* The `drInode` field specifies the inode number (specifically: the index of the block containing the relevant inode) describing the target inode.
+* The `drInoType` field specifies the type of the target inode (0 = regular file, 1 = directory, 5 = symbolic link).
+* The `drName` field contains the name of the entry. It does not necessarily end with a `NUL` byte; but, if necessary, it is padded with `NUL` bytes until the record size is a multiple of 8 bytes as required.
