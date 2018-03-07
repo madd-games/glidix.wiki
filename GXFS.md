@@ -70,3 +70,8 @@ typedef struct
 * The `sbbLastMountTime` is the UNIX timestamp indicating the last time the filesystem was mounted.
 * The `sbbLastCheckTime` is the UNIX timestamp indicating the last time the filesystem was checked for consistency.
 * The `sbbRuntimeFlags` field indicates the runtime state of the filesystem. Currently, only one flag is defined: `GXFS_RF_DIRTY` (bit 0) which is set when the filesystem is mounted, and cleared when unmounted; hence, if it's set when mounting, it means the filesystem was not cleanly unmounted.
+
+## Allocation Algorithm
+To allocate a block, first inspect the value of `sbbFreeHead`; if it is nonzero, then it points to a free block. The first 64-bit value (offset 0) within this block points to another free block, which must now be placed in `sbbFreeHead`. `sbbUsedBlocks` must now be incremented. If `sbbFreeHead` is zero, then there are no blocks on the "free block stack", so take the value `sbbUsedBlocks`, and that tells you the index of the next free block, then increment it. If `sbbUsedBlocks` is equal to `sbbTotalBlocks`, then there are no more free blocks.
+
+To deallocate a block, overwrite its first 8 bytes with the value of `sbbFreeHead`, set `sbbFreeHead` to the block being freed, and decrement `sbbUsedBlocks`.
