@@ -158,3 +158,28 @@ The `.` and `..` entries are ''not'' explicitly listed on disk!
 
 ## The `LINK` record
 The body of a `LINK` record specifies the destination of a symbolic link inode. There must only be one `LINK` record per symlink inode. The path does not have to end with `NUL`, but it is padded with `NUL`s if necessary to make the size a multiple of 8.
+
+## The `TREE` record
+The `TREE` record specifies the location of a regular file's data on disk. There can only be one such record for each regular file inode; if no such record exists, the file is either empty or filled with zeroes (up to the size specified in an `ATTR` record). The format is as follows:
+
+```c
+typedef struct
+{
+  uint32_t trType;   /* "TREE" */
+  uint32_t trSize;   /* sizeof(GXFS_TreeRecord) */
+  uint64_t trDepth;
+  uint64_t trHead;
+} GXFS_TreeRecord;
+```
+
+The `trDepth` and `trHead` fields are used together to locate a specific file offset on disk. A file offset on GXFS is at most 57 bits long (making the maximum file size 128 PB). The bottom 12 bits are the ''block offset'', and the remaining bits are divided into 5 groups of 9 bits each, called (from left to right): L5, L4, L3, L2, L1.
+
+If `trDepth` is 0, then `trHead` simply points to the one single block for this file (and all `L`s must be zero in the offset). If `trDepth` is 1, it points to a block containing an array of 512 entries called "L1 mappings"; L1 is used as an index into this array, and if the entry at that index is nonzero, it is the block containing the data for that value of L1. If `trDepth` is 2, then it contains an array that resolves L2 to a block containing an array for all the `L1`s for that L2, and so on.
+
+Whenever a block cannot be resolved, it is treated as containing all zeroes. The ''block offset'' (bottom 12 bits of file offset) specify the offset into the resolved block.
+
+If the depth is less than an L value, then that L value must be 0 otherwise it can't be resolved; that is, if `trDepth` is 2, then L3, L4 and L5 must all be zero to be resolvable.
+
+Thank to this system, small files don't have a lot of mapping overhead, and all offset lookups are O(1). If a file needs blocks that are currently unresolvable, they can be allocated. The depth may also increase as necessary: simply allocate another indirection block, set its first element to the current value of `trHead`, and the rest to zeroes, and set `trHead` to this new block and increment `trDepth`.
+
+TODO: Perhaps include a diagram?
