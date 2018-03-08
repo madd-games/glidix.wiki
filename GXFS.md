@@ -183,3 +183,38 @@ If the depth is less than an L value, then that L value must be 0 otherwise it c
 Thank to this system, small files don't have a lot of mapping overhead, and all offset lookups are O(1). If a file needs blocks that are currently unresolvable, they can be allocated. The depth may also increase as necessary: simply allocate another indirection block, set its first element to the current value of `trHead`, and the rest to zeroes, and set `trHead` to this new block and increment `trDepth`.
 
 TODO: Perhaps include a diagram?
+
+## The `_ACE` record
+Zero or more `_ACE` records may be attached to directory and regular file inodes. Each specifies one or two entries into the Access Control List. The format is as follows:
+
+```c
+typedef struct
+{
+  uint32_t crType;   /* "_ACE" */
+  uint32_t crSize;   /* sizeof(GXFS_AceRecord) */
+  uint16_t crID1;
+  uint8_t crEntType1;
+  uint8_t crPerms1;
+  uint16_t crID2;
+  uint8_t crEntType2;
+  uint8_t crPerms2;
+} GXFS_AceRecord;
+```
+
+The "1" and "2" entries are separate entries and for each one:
+
+* `crID` is the user or group ID.
+* `crEntType` specifies the entry type (see below).
+* `crPerms` specifies the permissions (also see below).
+
+The entry types are:
+
+* `GXFS_ACE_UNUSED` (`0`) means the entry is unsued; ignore it.
+* `GXFS_ACE_USER` (`1`) means the entry specifies permissions for a user with the given ID.
+* `GXFS_ACE_GROUP` (`2`) means the entry specifies permissions for a group with the given ID.
+
+The permission bits are:
+
+* `GXFS_ACE_READ` (mask `0x4`) means the user/group is allowed to read.
+* `GXFS_ACE_WRITE` (mask `0x2`) means the user/group is allowed to write.
+* `GXFS_ACE_EXEC` (mask `0x1`) means the user/group is allowed to execute (or search, if it's a directory).
