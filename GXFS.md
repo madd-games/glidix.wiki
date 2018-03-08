@@ -109,9 +109,9 @@ typedef struct
   uint32_t arType;  /* "ATTR" */
   uint32_t arRecordSize;  /* sizeof(GXFS_AttrRecord) */
   uint64_t arLinks;
-  uint64_t arFlags;
-  uint64_t arOwner;
-  uint64_t arGroup;
+  uint32_t arFlags;
+  uint16_t arOwner;
+  uint16_t arGroup;
   uint64_t arSize;
   uint64_t arATime;
   uint64_t arMTime;
