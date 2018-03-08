@@ -86,7 +86,7 @@ typedef struct
 } GXFS_InodeHeader;
 ```
 
-If the `ihNext` field is zero, this is the last block in the chain describing this inode; otherwise, it is the index of the next block in the chain. The bodies of all blocks in the chain are concatenated to get the whole set of records.
+If the `ihNext` field is zero, this is the last block in the chain describing this inode; otherwise, it is the index of the next block in the chain. The bodies of all blocks in the chain are concatenated to get the whole set of records. This means that a record can span 2 or more blocks if large enough or near the end of a block.
 
 A record is made up of a record header, followed by the body, followed by the next record etc. A record size must be a multiple of 8 bytes, and likewise each record must be 8-byte-aligned. The record header is:
 
@@ -153,3 +153,8 @@ typedef struct
 * The `drInode` field specifies the inode number (specifically: the index of the block containing the relevant inode) describing the target inode.
 * The `drInoType` field specifies the type of the target inode (0 = regular file, 1 = directory, 5 = symbolic link).
 * The `drName` field contains the name of the entry. It does not necessarily end with a `NUL` byte; but, if necessary, it is padded with `NUL` bytes until the record size is a multiple of 8 bytes as required.
+
+The `.` and `..` entries are ''not'' explicitly listed on disk!
+
+## The `LINK` record
+The body of a `LINK` record specifies the destination of a symbolic link inode. There must only be one `LINK` record per symlink inode. The path does not have to end with `NUL`, but it is padded with `NUL`s if necessary to make the size a multiple of 8.
