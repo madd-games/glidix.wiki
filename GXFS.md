@@ -1,9 +1,9 @@
 The **GlidiX File System** (**GXFS**) is the native filesystem for Glidix, which implements all the [[VFS]] semantics, including non-POSIX Glidix extensions such as executable permissions. This article is about the current version, GXFS 3, which is designed from the ground up to be extensible, fully 64-bit, and optimised for Glidix.
 
 # Disk Layout
-The first 2MB of a partition are reserved for the bootloader, and are known as the ''boot area''. Directly following this (at offset 2MB) is the ''block table'', which is simply an array of blocks, where a block is defined as 4KB. The first few blocks have specific meanings:
+The first 2MB of a partition are reserved for the bootloader, and are known as the _boot area_. Directly following this (at offset 2MB) is the _block table_, which is simply an array of blocks, where a block is defined as 4KB. The first few blocks have specific meanings:
 
-* Block 0 is the ''superblock'', containing all information about the filesystem, described below.
+* Block 0 is the _superblock_, containing all information about the filesystem, described below.
 * Block 1 is a special inode for bad blocks (inodes are explained below).
 * Block 2 is the root directory inodes.
 * The first few inodes (usually up to inode 8) may be reserved for future use. The superblock indicates this.
@@ -11,7 +11,7 @@ The first 2MB of a partition are reserved for the bootloader, and are known as t
 All fields are little-endian.
 
 # The Superblock
-Block 0 is the ''superblock'' and contains all information about the filesystem. It is made up of 2 parts: the ''superblock header'' which identifies the filesystem and is static and checksummed, and the ''superblock body'', containing allocator data and other dynamic fields which may change.
+Block 0 is the _superblock_ and contains all information about the filesystem. It is made up of 2 parts: the _superblock header_ which identifies the filesystem and is static and checksummed, and the _superblock body_, containing allocator data and other dynamic fields which may change.
 
 ## Superblock Header
 The header has the following format:
@@ -34,8 +34,8 @@ typedef struct
 * The `sbhBootID` field contains the 16-byte [[MGSID]] generated for this partition, which is very probably unique. It is used by Glidix to find the boot partition when necessary.
 * The `sbhFormatTime` field contains the UNIX timestamp indicating when the filesystem was formatted.
 * The `sbhWriteFeatures` field is a bitmap indicating which features (see below) the driver must support in order to correctly write to the filesystem without corrupting it.
-* The `sbhReadFeatures` field is a bitmap indicating which features the driver must support to correctly ''read'' the filesystem, but not necessarily write to it. If not all write features are supported, by all read features are supported, the driver should still allow mounting as read-only. This ''must'' be a ''subset'' of the write features, so no bits in this field are allowed to be set if they arre not set in `sbhWriteFeatures`.
-* The `sbhOptionalFeatures` field is a bitmap indicating which features are present in the filesystem which the driver does not need to support, but which may add extra functionality if the driver does support them. Bits set in this field ''must not'' be set in the read/write fields!
+* The `sbhReadFeatures` field is a bitmap indicating which features the driver must support to correctly _read_ the filesystem, but not necessarily write to it. If not all write features are supported, by all read features are supported, the driver should still allow mounting as read-only. This _must_ be a _subset_ of the write features, so no bits in this field are allowed to be set if they arre not set in `sbhWriteFeatures`.
+* The `sbhOptionalFeatures` field is a bitmap indicating which features are present in the filesystem which the driver does not need to support, but which may add extra functionality if the driver does support them. Bits set in this field _must not_ be set in the read/write fields!
 * The `sbhResv` field contains 16 bytes that are currently reserved, and must be set to zero by the formatter, and ignored and never updated by the filesystem driver. Meanings might be added in the future.
 * The `sbhChecksum` field contains a checksum, which is used to validate that this is really a GXFS superblock. If the cehcksum is incorrect, the driver shall assume there is no GXFS filesystem present. The algorithm is explained below.
 
@@ -43,7 +43,7 @@ typedef struct
 Currently, only one "feature" is defined: `GXFS_FEATURE_BASE` (bit 0, mask `0x1`), which must always be set in the write and read feature bitmaps, and indicates that the basic specification without extensions is supported. Other features may be defined in the future.
 
 ## Checksum algorithm
-1. Initialize the 64-bit ''state word'' to `0xF00D1234BEEFCAFE`.
+1. Initialize the 64-bit _state word_ to `0xF00D1234BEEFCAFE`.
 2. Take the next 64-bit value from the header. Shift the state word left by 1 bit (unsigned), and XOR the 64-bit value from the header into the state word.
 3. Once the `sbhChecksum` field is reached, do not mix it into the state; terminate, and the resulting state word is the checksum.
 
@@ -77,7 +77,7 @@ To allocate a block, first inspect the value of `sbbFreeHead`; if it is nonzero,
 To deallocate a block, overwrite its first 8 bytes with the value of `sbbFreeHead`, set `sbbFreeHead` to the block being freed, and decrement `sbbUsedBlocks`.
 
 # Inode
-An ''inode'' is a block which stores information about a file, directory, or any other inode. An inode block contains a set of ''records'' storing various pieces of information (some specific to various types of inodes). The block begins with an ''inode header'':
+An _inode_ is a block which stores information about a file, directory, or any other inode. An inode block contains a set of _records_ storing various pieces of information (some specific to various types of inodes). The block begins with an _inode header_:
 
 ```c
 typedef struct
@@ -154,7 +154,7 @@ typedef struct
 * The `drInoType` field specifies the type of the target inode (0 = regular file, 1 = directory, 5 = symbolic link).
 * The `drName` field contains the name of the entry. It does not necessarily end with a `NUL` byte; but, if necessary, it is padded with `NUL` bytes until the record size is a multiple of 8 bytes as required.
 
-The `.` and `..` entries are ''not'' explicitly listed on disk!
+The `.` and `..` entries are _not_ explicitly listed on disk!
 
 ## The `LINK` record
 The body of a `LINK` record specifies the destination of a symbolic link inode. There must only be one `LINK` record per symlink inode. The path does not have to end with `NUL`, but it is padded with `NUL`s if necessary to make the size a multiple of 8.
@@ -172,11 +172,11 @@ typedef struct
 } GXFS_TreeRecord;
 ```
 
-The `trDepth` and `trHead` fields are used together to locate a specific file offset on disk. A file offset on GXFS is at most 57 bits long (making the maximum file size 128 PB). The bottom 12 bits are the ''block offset'', and the remaining bits are divided into 5 groups of 9 bits each, called (from left to right): L5, L4, L3, L2, L1.
+The `trDepth` and `trHead` fields are used together to locate a specific file offset on disk. A file offset on GXFS is at most 57 bits long (making the maximum file size 128 PB). The bottom 12 bits are the _block offset_, and the remaining bits are divided into 5 groups of 9 bits each, called (from left to right): L5, L4, L3, L2, L1.
 
 If `trDepth` is 0, then `trHead` simply points to the one single block for this file (and all `L`s must be zero in the offset). If `trDepth` is 1, it points to a block containing an array of 512 entries called "L1 mappings"; L1 is used as an index into this array, and if the entry at that index is nonzero, it is the block containing the data for that value of L1. If `trDepth` is 2, then it contains an array that resolves L2 to a block containing an array for all the `L1`s for that L2, and so on.
 
-Whenever a block cannot be resolved, it is treated as containing all zeroes. The ''block offset'' (bottom 12 bits of file offset) specify the offset into the resolved block.
+Whenever a block cannot be resolved, it is treated as containing all zeroes. The _block offset_ (bottom 12 bits of file offset) specify the offset into the resolved block.
 
 If the depth is less than an L value, then that L value must be 0 otherwise it can't be resolved; that is, if `trDepth` is 2, then L3, L4 and L5 must all be zero to be resolvable.
 
