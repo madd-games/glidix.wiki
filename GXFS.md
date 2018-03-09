@@ -20,7 +20,7 @@ The header has the following format:
 typedef struct
 {
   uint64_t sbhMagic;
-  uint8_t sbhBootID[16];
+  uint8_t  sbhBootID[16];
   uint64_t sbhFormatTime;
   uint64_t sbhWriteFeatures;
   uint64_t sbhReadFeatures;
