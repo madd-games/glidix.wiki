@@ -218,3 +218,6 @@ The permission bits are:
 * `GXFS_ACE_READ` (mask `0x4`) means the user/group is allowed to read.
 * `GXFS_ACE_WRITE` (mask `0x2`) means the user/group is allowed to write.
 * `GXFS_ACE_EXEC` (mask `0x1`) means the user/group is allowed to execute (or search, if it's a directory).
+
+## Terminating Record
+A `NUL` byte at the position where a record should begin indicates the end of records.
