@@ -184,40 +184,24 @@ Thank to this system, small files don't have a lot of mapping overhead, and all 
 
 TODO: Perhaps include a diagram?
 
-## The `_ACE` record
-Zero or more `_ACE` records may be attached to directory and regular file inodes. Each specifies one or two entries into the Access Control List. The format is as follows:
+## The `_ACL` record
+A single `_ACL` record may be attached to regular file or directory inodes. It contains an access control list, in the format that the [[VFS]] expects.
 
 ```c
 typedef struct
 {
-  uint32_t crType;   /* "_ACE" */
-  uint32_t crSize;   /* sizeof(GXFS_AceRecord) */
-  uint16_t crID1;
-  uint8_t crEntType1;
-  uint8_t crPerms1;
-  uint16_t crID2;
-  uint8_t crEntType2;
-  uint8_t crPerms2;
-} GXFS_AceRecord;
+  uint16_t ace_id;
+  uint8_t  ace_type;
+  uint8_t  ace_perms;
+} AccessControlEntry;
+
+typedef struct
+{
+  uint32_t crType;   /* "_ACL" */
+  uint32_t crSize;   /* sizeof(GXFS_AclRecord) */
+  AccessControlEntry crACL[256];
+} GXFS_AclRecord;
 ```
-
-The "1" and "2" entries are separate entries and for each one:
-
-* `crID` is the user or group ID.
-* `crEntType` specifies the entry type (see below).
-* `crPerms` specifies the permissions (also see below).
-
-The entry types are:
-
-* `GXFS_ACE_UNUSED` (`0`) means the entry is unsued; ignore it.
-* `GXFS_ACE_USER` (`1`) means the entry specifies permissions for a user with the given ID.
-* `GXFS_ACE_GROUP` (`2`) means the entry specifies permissions for a group with the given ID.
-
-The permission bits are:
-
-* `GXFS_ACE_READ` (mask `0x4`) means the user/group is allowed to read.
-* `GXFS_ACE_WRITE` (mask `0x2`) means the user/group is allowed to write.
-* `GXFS_ACE_EXEC` (mask `0x1`) means the user/group is allowed to execute (or search, if it's a directory).
 
 ## Terminating Record
 A `NUL` byte at the position where a record should begin indicates the end of records.
