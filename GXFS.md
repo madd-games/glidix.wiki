@@ -5,7 +5,9 @@ The first 2MB of a partition are reserved for the bootloader, and are known as t
 
 * Block 0 is the _superblock_, containing all information about the filesystem, described below.
 * Block 1 is a special inode for bad blocks (inodes are explained below).
-* Block 2 is the root directory inodes.
+* Block 2 is the root directory inode.
+* Block 3 is the bootloader inode (see later).
+* Block 4 is the bootloader pointer table, forming the tree for inode 3 (see later).
 * The first few inodes (usually up to inode 8) may be reserved for future use. The superblock indicates this.
 
 All fields are little-endian.
@@ -128,13 +130,17 @@ typedef struct
 ```
 
 * `arLinks` specifies the number of hard links to this inode (the number of directory entries pointing to it).
-* `arFlags` contains the mode in the bottom 16 bits, and all other bits are reserved. The top 4 bits of the mode, in turn, are the inode type (0 = regular file, 1 = directory, 5 = symbolic link).
+* `arFlags` contains the mode in the bottom 16 bits, and other parameters in the top 16 bits. The top 4 bits of the mode, in turn, are the inode type (0 = regular file, 1 = directory, 5 = symbolic link).
 * `arOwner` is the UID of the owner of this inode.
 * `arGroup` is the GID of the group associated with this inode.
 * `arSize` is the size of the inode's data. Only relevant for regular files.
 * `arATime`, `arMTime`, `arCTime`, `arBTime` are the access, modification, attribute change, and birth times of the inode, as UNIX timestamps.
 * `arANano`, `arMNano`, `arCNano`, `arBNano` are the nanosecond additions to the above timestamps, to increase their resolutions.
 * `arIXPerm`, `arOXPerm`, `arDXPerm` are the inherited, own, and delegatable executable permissions of this inode if it is a regular file that is executable.
+
+The currently-defined flags (other than type and mode) are:
+
+* `GXFS_INODE_FIXED_SIZE` (bit 16) - if set, the inode cannot be resized, and the tree cannot be modified (but actual file contents can).
 
 ## The `DENT` record
 For directory inodes, a `DENT` record specifies a directory entry. Multiple such records can exist in each directory inode (one per entry).
@@ -205,3 +211,12 @@ typedef struct
 
 ## Terminating Record
 A `NUL` byte at the position where a record should begin indicates the end of records.
+
+# The Bootloader Inode
+On a newly-created GXFS partition, there is currently one special file already present: `/boot/loader`. The `/boot` directory is stored in a normal inode. The `/boot/loader` entry points to inode 3, which is set up as follows:
+
+* Its type is set to _block device_ (3) and permissions to read-write owner, none for others (`600`), and the "fixed size" (`GXFS_INODE_FIXED_SIZE`) flag is set. All-in-all, the `arFlags` attribute record field is set to `0x13180`.
+* The `arSize` field is set to 2MB.
+* It contains a tree record with depth 1, and its head set to block 4. In block 4, the block pointers are set to values from -512 to -1 inclusive, thus pointing to the _boot area_.
+
+Thanks to this file, a bootloader can be installed on a live filesystem without having to unmount it.
