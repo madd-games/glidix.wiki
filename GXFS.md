@@ -36,13 +36,16 @@ typedef struct
 * The `sbhBootID` field contains the 16-byte [[MGSID]] generated for this partition, which is very probably unique. It is used by Glidix to find the boot partition when necessary.
 * The `sbhFormatTime` field contains the UNIX timestamp indicating when the filesystem was formatted.
 * The `sbhWriteFeatures` field is a bitmap indicating which features (see below) the driver must support in order to correctly write to the filesystem without corrupting it.
-* The `sbhReadFeatures` field is a bitmap indicating which features the driver must support to correctly _read_ the filesystem, but not necessarily write to it. If not all write features are supported, by all read features are supported, the driver should still allow mounting as read-only. This _must_ be a _subset_ of the write features, so no bits in this field are allowed to be set if they arre not set in `sbhWriteFeatures`.
+* The `sbhReadFeatures` field is a bitmap indicating which features the driver must support to correctly _read_ the filesystem, but not necessarily write to it (this does NOT include the bootloader; see below!). If not all write features are supported, by all read features are supported, the driver should still allow mounting as read-only. This _must_ be a _subset_ of the write features, so no bits in this field are allowed to be set if they arre not set in `sbhWriteFeatures`.
 * The `sbhOptionalFeatures` field is a bitmap indicating which features are present in the filesystem which the driver does not need to support, but which may add extra functionality if the driver does support them. Bits set in this field _must not_ be set in the read/write fields!
 * The `sbhResv` field contains 16 bytes that are currently reserved, and must be set to zero by the formatter, and ignored and never updated by the filesystem driver. Meanings might be added in the future.
 * The `sbhChecksum` field contains a checksum, which is used to validate that this is really a GXFS superblock. If the cehcksum is incorrect, the driver shall assume there is no GXFS filesystem present. The algorithm is explained below.
 
 ## Features
 Currently, only one "feature" is defined: `GXFS_FEATURE_BASE` (bit 0, mask `0x1`), which must always be set in the write and read feature bitmaps, and indicates that the basic specification without extensions is supported. Other features may be defined in the future.
+
+## Bootloaders and Features
+The bootloader will ignore all feature bits and read from the filesystem according to the basic specification. The point of this is that, if in the future, a new record is defined which must be read to ensure security, the kernel driver must take it into account, so it would be a new read feature bit. However, the bootloader doesn't have to care about security - it just has to load the kernel. For this reason, the feature bits do not apply to bootloaders.
 
 ## Checksum algorithm
 1. Initialize the 64-bit _state word_ to `0xF00D1234BEEFCAFE`.
