@@ -73,4 +73,4 @@ Change the symbol of the _checkbox_ to _symbol_. This is a value passed in event
 This event is generated when the checkbox is clicked. The `symbol` field is set to the checkbox's current symbol as set by `gwmSetCheckboxSymbol()`. This event is generated _before_ the checkbox gets toggled, and the default action is to toggle it; you can prevent it from getting toggled at all by returning `GWM_EVSTATUS_OK` from the event handler.
 
 ## GWM_EVENT_TOGGLED (GWMCommandEvent)
-This event is generated _after_ the checkbox has been toggled, so calling `gwmGetCheckboxState()` will return its new state. The default action is to do nothing.
+This event is generated _after_ the checkbox has been toggled, so calling `gwmGetCheckboxState()` will return its new state. The `symbol` field is set to the checkbox's current symbol as set by `gwmSetCheckboxSymbol()`. The default action is to do nothing.
