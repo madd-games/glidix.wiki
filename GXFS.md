@@ -223,3 +223,15 @@ On a newly-created GXFS partition, there is currently one special file already p
 * It contains a tree record with depth 1, and its head set to block 4. In block 4, the block pointers are set to values from -512 to -1 inclusive, thus pointing to the _boot area_.
 
 Thanks to this file, a bootloader can be installed on a live filesystem without having to unmount it.
+
+# GXFS on Partition Tables
+The "partition type" field of partition tables must not be used to definitively identify a GXFS partition; instead, you must actually read the partition contents to verify that it contains a valid GXFS superblock. However, when creating partitions, you must correctly mark a GXFS partition.
+
+On an MBR partition table, a GXFS partition shall be marked with type `0x7F`. This type was unofficially reserved for "experimental operating systems"; since Glidix does not care about partition types anyway, this value was simply chosen because other operating systems would identify it as "unknown" instead of confusing it with something.
+
+On a GPT, a GXFS partition shall be marked with _partition type GUID_ `a38a2f2e-61ee-496f-b19f-cda55d34c0f8`. This is important because a bootloader uses it to find the partition containing the kernel image. The following partition-type-specific attributes are defined for GXFS:
+
+* `GXFS_PART_BOOTABLE` (bit 48) - if set, this partition is bootable (contains a `/boot/vmglidix.tar` file, for which it is the root filesystem).
+* `GXFS_PART_MNTINFO` (bit 49) - if set, this partition is marked as containing "mount information". The partition name contains (UCS-2 encoded, of course) absolute path, where this partition expects to be mounted. This is useful for tools like the Glidix Installer to automatically detect mountpoints. If the partition name does not start with `/`, it means it does not expect to be mounted at startup.
+
+All other flags are reserved.
