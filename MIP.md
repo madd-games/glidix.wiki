@@ -155,7 +155,7 @@ There is a dependency record for each dependency.
 typedef struct
 {
   uint64_t recSize;
-  uint8_t recType;             // 0x80
+  uint8_t recType;             // 0x81
   uint8_t verRC;               // release candidate or 0 if full release or unspecified
   uint8_t verPatchLevel;       // patch level
   uint8_t verMinor;
@@ -163,3 +163,12 @@ typedef struct
   char pkgName[];              // package name (NOT terminated by NUL)
 } MIPIdentity;
 ```
+The fields are exactly the same as in identity; `pkgName` names the required package, and the version fields specify the _minimum_ version of the package required (later versions are also allowed).
+
+### `82`: Post-installation script
+
+The content of this record is a string specifying the full path to the file to be executed after installing this package. The current working directory will be set to the directory containing the script itself, and the script must use relative paths only; since the destination may be set to something other than the filesystem root.
+
+### `FF`: End of control area
+
+This record is made up of only the header, and indicates that the control area has ended; only data records are found further.
