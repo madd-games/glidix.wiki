@@ -110,7 +110,7 @@ Set the _current node_ to the root node. Now to decode the rest of the bit strea
 
 If the output exceeds 64KB, it's an error (a block can be at most 64KB). The "END" symbol does not have to be fully encoded at the end; only as much of it as will fit is necessary, because an ending of the bitstream indicates termination anyway. There _are_ allowed to be extra bits after the END symbol but their meaning is undefined.
 
-== Payload ==
+# Payload
 After the blocks have been decompressed, the resulting uncompressed data is called the _payload_. The payload starts with a 64-bit little-endian number which must be set to zero right now; in the future it'll indicate a list of required features.
 
 Right after this payload header is a list of _records_. There are 2 types of records: control records and data records. All control records must come first, followed by all the data records; they cannot be intermixed. In fact, an "end of control area" record must be placed between them. In general, the format is as follows:
