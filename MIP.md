@@ -21,7 +21,7 @@ The header is immediately followed by a list of "coding blocks". Each blocks is 
 
 `CompressionType` is a single byte, indicating which compression algorithm is in use for this block. `BlockSize` is a variable-length value describing how many bytes are in the block; this is encoded in Big Endian, 7 bits per byte, with the top bit being set (1) if there are more bytes, or 0 if no more bytes. In other words, to decode it:
 
-```
+```c
 uint64_t blockSize = 0;
 uint8_t c;
 
@@ -36,11 +36,11 @@ Finally, `BlockData` is the actual compressed data; `BlockSize` is the size of `
 
 The interpretation of `BlockData` depends on `CompressionType`. The following sections define the currently-supported compression types.
 
-## 00: Raw (no compression)
+## `00`: Raw (no compression)
 
 In _raw_ (`00`) compression type, there is in fact no compression at all; `BlockData` is the literal uncompressed data.
 
-## 01: Huffman coding
+## `01`: Huffman coding
 
 The _Huffman coding_ (`01`) compression type is similar in principle to the DEFLATE algorithm but varies in implementation detail.
 
@@ -75,3 +75,37 @@ return (q << M) | r;
 ```
 
 After 257 entries have been decoded, we have a _frequency table_ with 257, 16-bit entries, and we must now reconstruct the Huffman tree necessary to decode the rest of the bit stream.
+
+We define an ordered list called the _min heap_, where each element (node) has a frequency, and either a value or two branches (0 and 1). When adding a new node to the min heap, it must be sorted so that lowest-frequency nodes come first; if some nodes have the same frequency, then the node that is added the latest must come first.
+
+First, initialize the heap:
+
+1. Add a single node with value "END" and frequency "1".
+2. For every symbol in the range 0..256 inclusive, add a node with the value being the symbol, and frequency taken from the frequency table, to the min heap.
+
+The symbol with value "256" shall henceforth be named "REPEAT".
+
+Until there is only one node on the min heap: create a new node, set its "0" branch to the first node on the heap, then the "1" node to the next node on the heap, then remove these 2 nodes and add the new one.
+
+The final node on the heap is called the _root node_.
+
+Set the _current node_ to the root node. Now to decode the rest of the bit stream:
+
+```
+-Get the next bit in the stream -> B
+-If there are no more bits, terminate (regardless of whether the current node is the root or not).
+-Set the current node to the B branch of the current node.
+-If the current node has a value:
+  -If the value is END, terminate.
+  -If the value is REPEAT:
+    -Read the next LookbackBits bits from the stream -> Lookback
+    -Read the next SizeBits bits from the stream -> Size
+    -Let P be the pointer to the next byte in the output buffer
+    -Let L = P - Lookback - Size
+    -Copy "Size" BYTES from L and output them.
+  -Otherwise:
+    -Output the symbol.
+-Repeat.
+```
+
+If the output exceeds 64KB, it's an error (a block can be at most 64KB). The "END" symbol does not have to be fully encoded at the end; only as much of it as will fit is necessary, because an ending of the bitstream indicates termination anyway. There _are_ allowed to be extra bits after the END symbol but their meaning is undefined.
