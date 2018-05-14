@@ -109,3 +109,41 @@ Set the _current node_ to the root node. Now to decode the rest of the bit strea
 ```
 
 If the output exceeds 64KB, it's an error (a block can be at most 64KB). The "END" symbol does not have to be fully encoded at the end; only as much of it as will fit is necessary, because an ending of the bitstream indicates termination anyway. There _are_ allowed to be extra bits after the END symbol but their meaning is undefined.
+
+== Payload ==
+After the blocks have been decompressed, the resulting uncompressed data is called the _payload_. The payload starts with a 64-bit little-endian number which must be set to zero right now; in the future it'll indicate a list of required features.
+
+Right after this payload header is a list of _records_. There are 2 types of records: control records and data records. All control records must come first, followed by all the data records; they cannot be intermixed. In fact, an "end of control area" record must be placed between them. In general, the format is as follows:
+
+```c
+typedef struct
+{
+  uint64_t recSize;
+  uint8_t recType;
+  uint8_t recData[];
+} MIPRecord;
+```
+
+* `recSize` is the size of the record, in bytes, including the header.
+* `recType` is the type of record. Bit 7 (mask `0x80`) is set for control records (including the "end of control area" record).
+* `recData` is record-specific.
+
+## Control records
+All record type numbers are given in hexadecimal.
+
+### `80`: Package identity
+
+```c
+typedef struct
+{
+  uint64_t recSize;
+  uint8_t recType;             // 0x80
+  uint8_t verRC;               // release candidate or 0 if full release or unspecified
+  uint8_t verPatchLevel;       // patch level
+  uint8_t verMinor;
+  uint8_t verMajor;
+  char pkgName[];              // package name (NOT terminated by NUL)
+} MIPIdentity;
+```
+
+This record specifies the package name and version. The version bytes are ordered in such a way that they can be trated as 32-bit little-endian integer and directly compared.
