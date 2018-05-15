@@ -172,3 +172,42 @@ The content of this record is a string specifying the full path to the file to b
 ### `FF`: End of control area
 
 This record is made up of only the header, and indicates that the control area has ended; only data records are found further.
+
+## Data records
+Data records must be read during installation, in order, and actions taken for each one.
+
+### `01`: Directory
+
+```c
+typedef struct
+{
+  uint64_t recSize;
+  uint8_t recType;   // 0x01
+  uint8_t zero;      // reserved
+  uint16_t dirMode;  // access mode (usually 0755)
+  char dirPath[];    // absolute path (NOT terminated by NUL)
+} MIPDir;
+```
+
+This record requests the creation of a directory. If the directory already exists, do nothing. If it does not exist, create it with the access mode `dirMode`.
+
+### `02`: Symbolic link
+
+This record requests the creation of a symbolic link. If it already exists, do nothing. If it does not exist, create it. The header is directly followed by the absolute path to the link, followed by `\0`, and then the link contents (destination).
+
+### `03`: File
+```c
+typedef struct
+{
+  uint64_t recSize;
+  uint8_t recType;   // 0x01
+  uint8_t zero;      // reserved
+  uint16_t fileMode;  // access mode (usually 0644)
+  char filePath[];    // absolute path (NOT terminated by NUL)
+  /* \0
+  char fileData[];
+  */
+} MIPFile;
+```
+
+This record requests the creation of a file. It the file does not exist, it is created with access mode `fileMode`, otherwise it is truncated overwritten. `filePath` is the absolute path to the file; this is followed by `\0` and then the file content.
