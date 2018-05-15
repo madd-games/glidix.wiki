@@ -200,10 +200,10 @@ This record requests the creation of a symbolic link. If it already exists, do n
 typedef struct
 {
   uint64_t recSize;
-  uint8_t recType;   // 0x03
-  uint8_t zero;      // reserved
+  uint8_t recType;    // 0x03
+  uint8_t zero;       // reserved
   uint16_t fileMode;  // access mode (usually 0644)
-  char filePath[];    // absolute path (NOT terminated by NUL)
+  char filePath[];    // absolute path (terminated by \0)
   /* \0
   char fileData[];
   */
