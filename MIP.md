@@ -6,7 +6,7 @@ MIP is a compressed file, which begins with the _MIP Header_:
 ```c
 typedef struct
 {
-  char mhMagic;     /* "MIP */
+  char mhMagic;     /* "MIP" */
   uint8_t mhFlags;
 } MIPHeader;
 ```
