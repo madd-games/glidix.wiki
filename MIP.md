@@ -161,7 +161,7 @@ typedef struct
   uint8_t verMinor;
   uint8_t verMajor;
   char pkgName[];              // package name (NOT terminated by NUL)
-} MIPIdentity;
+} MIPDependency;
 ```
 The fields are exactly the same as in identity; `pkgName` names the required package, and the version fields specify the _minimum_ version of the package required (later versions are also allowed).
 
