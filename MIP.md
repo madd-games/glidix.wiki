@@ -138,7 +138,7 @@ typedef struct
 {
   uint64_t recSize;
   uint8_t recType;             // 0x80
-  uint8_t verRC;               // release candidate or 0 if full release or unspecified
+  uint8_t verRC;               // release candidate or 0xFF if full release or unspecified
   uint8_t verPatchLevel;       // patch level
   uint8_t verMinor;
   uint8_t verMajor;
@@ -146,7 +146,7 @@ typedef struct
 } MIPIdentity;
 ```
 
-This record specifies the package name and version. The version bytes are ordered in such a way that they can be trated as 32-bit little-endian integer and directly compared.
+This record specifies the package name and version. The version bytes are ordered in such a way that they can be treated as 32-bit little-endian integer and directly compared.
 
 ### `81`: Dependency
 There is a dependency record for each dependency.
@@ -156,7 +156,7 @@ typedef struct
 {
   uint64_t recSize;
   uint8_t recType;             // 0x81
-  uint8_t verRC;               // release candidate or 0 if full release or unspecified
+  uint8_t verRC;               // release candidate or 0xFF if full release or unspecified
   uint8_t verPatchLevel;       // patch level
   uint8_t verMinor;
   uint8_t verMajor;
