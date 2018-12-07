@@ -103,7 +103,7 @@ typedef struct
 } GXFS_RecordHeader;
 ```
 
-The `thType` field specifies a record type (which is a 4-character ASCII string), and `rhSize` is the size in bytes, and must be a multiple of 8. If a driver encounters a record that it doesn't recognise, it must simply ignore it (as long as it has verified that it supports all required features, as per the superblock).
+The `rhType` field specifies a record type (which is a 4-character ASCII string), and `rhSize` is the size in bytes, and must be a multiple of 8. If a driver encounters a record that it doesn't recognise, it must simply ignore it (as long as it has verified that it supports all required features, as per the superblock).
 
 ## The `ATTR` record
 A record of type `ATTR` specifies basic attributes of the inode. It must only appear once for each inode.
